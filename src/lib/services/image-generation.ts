@@ -1,7 +1,7 @@
+import { RETRY_PRESETS, withRetry } from "@/lib/utils/retry";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { experimental_generateImage as generateImage, generateText } from "ai";
-import { withRetry, RETRY_PRESETS } from "@/lib/utils/retry";
 
 /**
  * Generate a catchy product title using an LLM
@@ -23,7 +23,7 @@ export async function generateShirtTitle(prompt: string): Promise<string> {
       return result.text.trim();
     },
     RETRY_PRESETS.API_CALL,
-    "Title generation"
+    "Title generation",
   ).catch((error) => {
     console.error("[Title Generation] All retry attempts failed:", error);
 
@@ -62,7 +62,7 @@ async function generateImageWithGoogle(prompt: string): Promise<string> {
       return `data:${imageFile.mediaType};base64,${imageFile.base64}`;
     },
     RETRY_PRESETS.IMAGE_GENERATION,
-    "Google image generation"
+    "Google image generation",
   );
 }
 
@@ -93,7 +93,7 @@ async function generateImageWithOpenAI(prompt: string): Promise<string> {
       return `data:${imageData.mediaType};base64,${imageData.base64}`;
     },
     RETRY_PRESETS.IMAGE_GENERATION,
-    "OpenAI image generation"
+    "OpenAI image generation",
   );
 }
 
@@ -102,25 +102,16 @@ async function generateImageWithOpenAI(prompt: string): Promise<string> {
  * @param prompt - The design prompt from the user
  * @param provider - Which AI provider to use ('google' or 'openai')
  * @returns URL of the generated image
+ * @throws Error if image generation fails
  */
 export async function generateShirtImage(
   prompt: string,
   provider: "google" | "openai" = "google",
 ): Promise<string> {
-  try {
-    if (provider === "openai") {
-      return await generateImageWithOpenAI(prompt);
-    } else {
-      return await generateImageWithGoogle(prompt);
-    }
-  } catch (error) {
-    console.error(`[Image Generation] ${provider} failed after retries, using fallback:`, error);
-
-    const fallbackImageUrl = `https://via.placeholder.com/1024x1024.png?text=${encodeURIComponent(
-      prompt.slice(0, 50),
-    )}`;
-    console.log("[Image Generation] Using fallback image:", fallbackImageUrl);
-    return fallbackImageUrl;
+  if (provider === "openai") {
+    return await generateImageWithOpenAI(prompt);
+  } else {
+    return await generateImageWithGoogle(prompt);
   }
 }
 

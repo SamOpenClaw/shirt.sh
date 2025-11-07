@@ -702,87 +702,58 @@ export function CreateShirtForm() {
             <CardHeader>
               <CardTitle className="text-red-900 dark:text-red-100">✕ Error</CardTitle>
               <CardDescription>
-                {(() => {
-                  const error = (
-                    mode === "prompt"
-                      ? createShirtMutation.error
-                      : createShirtFromImageMutation.error
-                  ) as any;
+                {
+                  // Prefer nested error message, else top-level, else JSON, else fallback text
+                  (() => {
+                    const err =
+                      mode === "prompt"
+                        ? createShirtMutation.error
+                        : createShirtFromImageMutation.error;
 
-                  // Check for CORS/network errors
-                  const isCorsError =
-                    error?.message?.includes("CORS") ||
-                    error?.message?.includes("Failed to fetch") ||
-                    error?.message?.includes("Network request failed") ||
-                    error?.name === "TypeError" ||
-                    (typeof window !== "undefined" && window.location.hostname === "localhost");
+                    // Tanstack error object can be: unknown, object, string, etc
+                    if (typeof err === "string") return err;
+                    if (!err) return "An error occurred";
 
-                  if (
-                    isCorsError &&
-                    typeof window !== "undefined" &&
-                    window.location.hostname === "localhost"
-                  ) {
-                    return "CORS Error - You need to tunnel your localhost to test with crypto wallets";
-                  }
+                    // Try form: .error.message
+                    if (
+                      typeof (err as any)?.error?.message === "string" &&
+                      (err as any).error.message.trim()
+                    )
+                      return (err as any).error.message;
 
-                  return error?.error?.message || "An error occurred";
-                })()}
+                    // Try form: .message
+                    if (typeof (err as any)?.message === "string" && (err as any).message.trim())
+                      return (err as any).message;
+
+                    // Try Zod issues
+                    if (Array.isArray((err as any)?.error?.details)) {
+                      return (err as any).error.details
+                        .map((i: any) =>
+                          typeof i?.message === "string" ? i.message : JSON.stringify(i),
+                        )
+                        .join(", ");
+                    }
+
+                    // Show JSON if not empty object
+                    const asJson = JSON.stringify(err, null, 2);
+                    if (asJson && asJson !== "{}") return asJson;
+
+                    // Last resort
+                    return "An error occurred";
+                  })()
+                }
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {(() => {
-                const error = (
-                  mode === "prompt" ? createShirtMutation.error : createShirtFromImageMutation.error
-                ) as any;
-
-                const isCorsError =
-                  error?.message?.includes("CORS") ||
-                  error?.message?.includes("Failed to fetch") ||
-                  error?.message?.includes("Network request failed") ||
-                  error?.name === "TypeError" ||
-                  (typeof window !== "undefined" && window.location.hostname === "localhost");
-
-                if (
-                  isCorsError &&
-                  typeof window !== "undefined" &&
-                  window.location.hostname === "localhost"
-                ) {
-                  const port = window.location.port || "3000";
-                  const ngrokCommand = `ngrok http ${port}`;
-
-                  return (
-                    <div className="space-y-3">
-                      <p className="text-sm text-red-900 dark:text-red-100">
-                        <strong>Solution:</strong> Run ngrok to tunnel your localhost and enable
-                        wallet connections:
-                      </p>
-                      <div className="relative">
-                        <pre className="text-sm p-3 bg-gray-900 text-green-400 rounded font-mono overflow-x-auto">
-                          {ngrokCommand}
-                        </pre>
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(ngrokCommand);
-                          }}
-                          className="absolute top-2 right-2 px-2 py-1 text-xs bg-gray-700 hover:bg-gray-600 text-white rounded"
-                        >
-                          Copy
-                        </button>
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        After running ngrok, use the provided HTTPS URL to access your app instead
-                        of localhost.
-                      </p>
-                    </div>
-                  );
-                }
-
-                return (
-                  <pre className="text-xs overflow-auto p-4 bg-red-100 dark:bg-red-900/50 rounded">
-                    {JSON.stringify(error, null, 2)}
-                  </pre>
-                );
-              })()}
+            <CardContent>
+              <pre className="text-xs overflow-auto p-4 bg-red-100 dark:bg-red-900/50 rounded">
+                {JSON.stringify(
+                  mode === "prompt"
+                    ? createShirtMutation.error
+                    : createShirtFromImageMutation.error,
+                  null,
+                  2,
+                )}
+              </pre>
             </CardContent>
           </Card>
         )}

@@ -19,18 +19,7 @@ export const DEFAULT_RETRY_OPTIONS: RetryOptions = {
   maxDelay: 30000, // 30 seconds
   backoffMultiplier: 2,
   jitter: true,
-  retryOn: (error: Error) => {
-    // Retry on network errors, timeouts, and server errors
-    if (error.message.includes('timeout')) return true;
-    if (error.message.includes('network')) return true;
-    if (error.message.includes('ECONNRESET')) return true;
-    if (error.message.includes('ENOTFOUND')) return true;
-    if (error.message.includes('500')) return true;
-    if (error.message.includes('502')) return true;
-    if (error.message.includes('503')) return true;
-    if (error.message.includes('504')) return true;
-    return false;
-  },
+  retryOn: () => true, // Always retry on any error
 };
 
 /**
@@ -53,7 +42,7 @@ function calculateDelay(attempt: number, options: RetryOptions): number {
  * Sleep for the specified number of milliseconds
  */
 function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -62,7 +51,7 @@ function sleep(ms: number): Promise<void> {
 export async function withRetry<T>(
   fn: () => Promise<T>,
   options: Partial<RetryOptions> = {},
-  context?: string
+  context?: string,
 ): Promise<T> {
   const config = { ...DEFAULT_RETRY_OPTIONS, ...options };
   let lastError: Error;
@@ -72,28 +61,48 @@ export async function withRetry<T>(
       const result = await fn();
 
       if (attempt > 1) {
-        console.log(`[Retry] ${context || 'Operation'} succeeded on attempt ${attempt}`);
+        console.log(`[Retry] ${context || "Operation"} succeeded on attempt ${attempt}`);
       }
 
       return result;
     } catch (error) {
+      // Print error as reliably as possible without try/catch
+      let safeMsg: string;
+      if (error instanceof Error) {
+        safeMsg = error.stack || error.message || String(error);
+      } else if (typeof error === "object") {
+        safeMsg = JSON.stringify(error, null, 2);
+      } else {
+        safeMsg = String(error);
+      }
+      console.error(`[Retry] ${context || "Operation"} failed with error:`, safeMsg);
       lastError = error instanceof Error ? error : new Error(String(error));
 
       // Check if we should retry this error
       if (!config.retryOn!(lastError)) {
-        console.log(`[Retry] ${context || 'Operation'} failed with non-retryable error:`, lastError.message);
+        console.log(
+          `[Retry] ${context || "Operation"} failed with non-retryable error:`,
+          lastError.message,
+          JSON.stringify(lastError, null, 2),
+        );
         throw lastError;
       }
 
       // If this is the last attempt, throw the error
       if (attempt === config.maxAttempts) {
-        console.log(`[Retry] ${context || 'Operation'} failed after ${config.maxAttempts} attempts:`, lastError.message);
+        console.log(
+          `[Retry] ${context || "Operation"} failed after ${config.maxAttempts} attempts:`,
+          lastError.message,
+        );
         throw lastError;
       }
 
       // Calculate delay and wait before retrying
       const delay = calculateDelay(attempt, config);
-      console.log(`[Retry] ${context || 'Operation'} failed on attempt ${attempt}, retrying in ${Math.round(delay)}ms:`, lastError.message);
+      console.log(
+        `[Retry] ${context || "Operation"} failed on attempt ${attempt}, retrying in ${Math.round(delay)}ms:`,
+        lastError.message,
+      );
 
       await sleep(delay);
     }
@@ -122,18 +131,7 @@ export const RETRY_PRESETS = {
     maxDelay: 30000,
     backoffMultiplier: 2,
     jitter: true,
-    retryOn: (error: Error) => {
-      // Retry on timeouts, network errors, and rate limiting
-      if (error.message.includes('timeout')) return true;
-      if (error.message.includes('network')) return true;
-      if (error.message.includes('rate')) return true;
-      if (error.message.includes('429')) return true;
-      if (error.message.includes('500')) return true;
-      if (error.message.includes('502')) return true;
-      if (error.message.includes('503')) return true;
-      if (error.message.includes('504')) return true;
-      return false;
-    },
+    retryOn: () => true, // Always retry
   } as RetryOptions,
 
   // Printify operations (external service)
@@ -143,26 +141,7 @@ export const RETRY_PRESETS = {
     maxDelay: 20000,
     backoffMultiplier: 1.8,
     jitter: true,
-    retryOn: (error: Error) => {
-      // Retry on network errors, timeouts, and Printify server errors
-      if (error.message.includes('timeout')) return true;
-      if (error.message.includes('network')) return true;
-      if (error.message.includes('ECONNRESET')) return true;
-      if (error.message.includes('ENOTFOUND')) return true;
-      if (error.message.includes('500')) return true;
-      if (error.message.includes('502')) return true;
-      if (error.message.includes('503')) return true;
-      if (error.message.includes('504')) return true;
-      // Don't retry on validation errors (4xx except 429)
-      if (error.message.includes('400')) return false;
-      if (error.message.includes('401')) return false;
-      if (error.message.includes('403')) return false;
-      if (error.message.includes('404')) return false;
-      if (error.message.includes('422')) return false;
-      // Retry on rate limiting
-      if (error.message.includes('429')) return true;
-      return false;
-    },
+    retryOn: () => true, // Always retry
   } as RetryOptions,
 
   // Overall workflow retry (fewer attempts, longer delays)

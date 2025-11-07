@@ -1,5 +1,5 @@
+import { RETRY_PRESETS, withRetry } from "@/lib/utils/retry";
 import Printify from "printify-sdk-js";
-import { withRetry, RETRY_PRESETS } from "@/lib/utils/retry";
 
 const PRINTIFY_API_KEY = process.env.PRINTIFY_API_KEY || process.env.PRINTIFY_ORDER_API_KEY;
 const PRINTIFY_SHOP_ID = process.env.PRINTIFY_SHOP_ID || process.env.PRINTIFY_ORDER_SHOP_ID;
@@ -16,6 +16,7 @@ const getPrintifyClient = () => {
     accessToken: PRINTIFY_API_KEY,
     shopId: PRINTIFY_SHOP_ID,
     enableLogging: false,
+    // timeout: 60000,
   });
 };
 
@@ -49,16 +50,33 @@ export async function uploadImageToPrintify(imageUrl: string): Promise<string> {
             url: imageUrl, // regular URL
           };
 
-      const result = await printify.uploads.uploadImage(uploadPayload);
+      try {
+        const result = await printify.uploads.uploadImage(uploadPayload);
 
-      if (!result || !result.id) {
-        throw new Error("Invalid response from Printify upload API");
+        if (!result || !result.id) {
+          throw new Error("Invalid response from Printify upload API");
+        }
+
+        return result.id;
+      } catch (error: any) {
+        const errorMessage =
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          JSON.stringify(error?.response?.data) ||
+          error?.message ||
+          "Unknown Printify upload error";
+
+        const statusCode = error?.response?.status;
+        const detailedError = statusCode
+          ? `Printify upload error (${statusCode}): ${errorMessage}`
+          : `Printify upload error: ${errorMessage}`;
+
+        console.error("[Printify] Image upload failed:", detailedError);
+        throw new Error(detailedError);
       }
-
-      return result.id;
     },
     RETRY_PRESETS.PRINTIFY_OPERATION,
-    "Printify image upload"
+    "Printify image upload",
   );
 }
 
@@ -83,21 +101,38 @@ export async function uploadImageAndGetUrl(imageUrl: string): Promise<{
             url: imageUrl, // regular URL
           };
 
-      const result = await printify.uploads.uploadImage(uploadPayload);
+      try {
+        const result = await printify.uploads.uploadImage(uploadPayload);
 
-      if (!result || !result.id) {
-        throw new Error("Invalid response from Printify upload API");
+        if (!result || !result.id) {
+          throw new Error("Invalid response from Printify upload API");
+        }
+
+        const previewUrl = result.preview_url || `https://images-api.printify.com/${result.id}`;
+
+        return {
+          id: result.id,
+          previewUrl,
+        };
+      } catch (error: any) {
+        const errorMessage =
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          JSON.stringify(error?.response?.data) ||
+          error?.message ||
+          "Unknown Printify upload error";
+
+        const statusCode = error?.response?.status;
+        const detailedError = statusCode
+          ? `Printify upload error (${statusCode}): ${errorMessage}`
+          : `Printify upload error: ${errorMessage}`;
+
+        console.error("[Printify] Image upload with URL failed:", detailedError);
+        throw new Error(detailedError);
       }
-
-      const previewUrl = result.preview_url || `https://images-api.printify.com/${result.id}`;
-
-      return {
-        id: result.id,
-        previewUrl,
-      };
     },
     RETRY_PRESETS.PRINTIFY_OPERATION,
-    "Printify image upload with URL"
+    "Printify image upload with URL",
   );
 }
 
@@ -152,17 +187,42 @@ export async function createPrintifyProduct(params: {
       };
 
       console.log("[Printify] Creating product...");
-      const result = await printify.products.create(productPayload);
 
-      if (!result || !result.id) {
-        throw new Error("Invalid response from Printify product creation API");
+      try {
+        const result = await printify.products.create(productPayload);
+
+        if (!result || !result.id) {
+          throw new Error("Invalid response from Printify product creation API");
+        }
+
+        console.log("[Printify] Product created successfully:", result.id);
+        return result as PrintifyProduct;
+      } catch (error: any) {
+        // Extract actual error details from Printify SDK/Axios error
+        const errorMessage =
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          error?.response?.data?.errors?.[0]?.message ||
+          JSON.stringify(error?.response?.data) ||
+          error?.message ||
+          "Unknown Printify API error";
+
+        const statusCode = error?.response?.status;
+        const detailedError = statusCode
+          ? `Printify API error (${statusCode}): ${errorMessage}`
+          : `Printify API error: ${errorMessage}`;
+
+        console.error("[Printify] Product creation failed:", detailedError);
+        console.error(
+          "[Printify] Full error:",
+          JSON.stringify(error?.response?.data || error, null, 2),
+        );
+
+        throw new Error(detailedError);
       }
-
-      console.log("[Printify] Product created successfully:", result.id);
-      return result as PrintifyProduct;
     },
     RETRY_PRESETS.PRINTIFY_OPERATION,
-    "Printify product creation"
+    "Printify product creation",
   );
 
   // Step 3: Publish the product (with retry)
@@ -181,18 +241,35 @@ export async function publishPrintifyProduct(productId: string): Promise<void> {
     async () => {
       const printify = getPrintifyClient();
 
-      await printify.products.publishOne(productId, {
-        title: true,
-        description: true,
-        images: true,
-        variants: true,
-        tags: true,
-        keyFeatures: true,
-        shipping_template: true,
-      });
+      try {
+        await printify.products.publishOne(productId, {
+          title: true,
+          description: true,
+          images: true,
+          variants: true,
+          tags: true,
+          keyFeatures: true,
+          shipping_template: true,
+        });
+      } catch (error: any) {
+        const errorMessage =
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          JSON.stringify(error?.response?.data) ||
+          error?.message ||
+          "Unknown Printify publish error";
+
+        const statusCode = error?.response?.status;
+        const detailedError = statusCode
+          ? `Printify publish error (${statusCode}): ${errorMessage}`
+          : `Printify publish error: ${errorMessage}`;
+
+        console.error("[Printify] Product publish failed:", detailedError);
+        throw new Error(detailedError);
+      }
     },
     RETRY_PRESETS.PRINTIFY_OPERATION,
-    "Printify product publishing"
+    "Printify product publishing",
   );
 }
 
@@ -212,7 +289,7 @@ export async function getPrintifyProduct(productId: string): Promise<PrintifyPro
       return product as PrintifyProduct;
     },
     RETRY_PRESETS.PRINTIFY_OPERATION,
-    "Printify get product"
+    "Printify get product",
   );
 }
 

@@ -1,8 +1,8 @@
 import type { TAddressTo } from "@/lib/contracts/shirt";
 import { toPrintifyAddress } from "@/lib/providers/printify";
+import { RETRY_PRESETS, withRetry } from "@/lib/utils/retry";
 import { randomUUID } from "crypto";
 import Printify from "printify-sdk-js";
-import { withRetry, RETRY_PRESETS } from "@/lib/utils/retry";
 
 const PRINTIFY_ORDER_API_KEY = process.env.PRINTIFY_ORDER_API_KEY;
 const PRINTIFY_ORDER_SHOP_ID = process.env.PRINTIFY_ORDER_SHOP_ID;
@@ -46,27 +46,44 @@ export async function getVariantIdByOptions(params: {
     async () => {
       const printify = getPrintifyOrderClient();
 
-      const blueprintVariants = await printify.catalog.getBlueprintVariants(
-        CC_BLUEPRINT_ID.toString(),
-        CC_PRINT_PROVIDER_ID.toString(),
-      );
+      try {
+        const blueprintVariants = await printify.catalog.getBlueprintVariants(
+          CC_BLUEPRINT_ID.toString(),
+          CC_PRINT_PROVIDER_ID.toString(),
+        );
 
-      if (!blueprintVariants || !blueprintVariants.variants) {
-        throw new Error("Invalid response from Printify catalog API");
+        if (!blueprintVariants || !blueprintVariants.variants) {
+          throw new Error("Invalid response from Printify catalog API");
+        }
+
+        const variant = blueprintVariants.variants.find(
+          (v) => v.options.size === params.size && v.options.color === params.color,
+        );
+
+        if (!variant) {
+          throw new Error(`Variant not found for ${params.size} ${params.color}`);
+        }
+
+        return variant.id;
+      } catch (error: any) {
+        const errorMessage =
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          JSON.stringify(error?.response?.data) ||
+          error?.message ||
+          "Unknown Printify catalog error";
+
+        const statusCode = error?.response?.status;
+        const detailedError = statusCode
+          ? `Printify catalog error (${statusCode}): ${errorMessage}`
+          : `Printify catalog error: ${errorMessage}`;
+
+        console.error("[Printify] Variant lookup failed:", detailedError);
+        throw new Error(detailedError);
       }
-
-      const variant = blueprintVariants.variants.find(
-        (v) => v.options.size === params.size && v.options.color === params.color,
-      );
-
-      if (!variant) {
-        throw new Error(`Variant not found for ${params.size} ${params.color}`);
-      }
-
-      return variant.id;
     },
     RETRY_PRESETS.PRINTIFY_OPERATION,
-    "Printify variant lookup"
+    "Printify variant lookup",
   );
 }
 
@@ -118,16 +135,39 @@ export async function createPrintifyOrder(params: {
         address_to: printifyAddress,
       };
 
-      const order = await printify.orders.submit(orderPayload);
+      try {
+        const order = await printify.orders.submit(orderPayload);
 
-      if (!order || !order.id) {
-        throw new Error("Invalid response from Printify order submission API");
+        if (!order || !order.id) {
+          throw new Error("Invalid response from Printify order submission API");
+        }
+
+        return order as PrintifyOrder;
+      } catch (error: any) {
+        const errorMessage =
+          error?.response?.data?.message ||
+          error?.response?.data?.error ||
+          error?.response?.data?.errors?.[0]?.message ||
+          JSON.stringify(error?.response?.data) ||
+          error?.message ||
+          "Unknown Printify order error";
+
+        const statusCode = error?.response?.status;
+        const detailedError = statusCode
+          ? `Printify order error (${statusCode}): ${errorMessage}`
+          : `Printify order error: ${errorMessage}`;
+
+        console.error("[Printify] Order submission failed:", detailedError);
+        console.error(
+          "[Printify] Full error:",
+          JSON.stringify(error?.response?.data || error, null, 2),
+        );
+
+        throw new Error(detailedError);
       }
-
-      return order as PrintifyOrder;
     },
     RETRY_PRESETS.PRINTIFY_OPERATION,
-    "Printify order creation"
+    "Printify order creation",
   );
 }
 
@@ -188,7 +228,7 @@ export async function createDirectPrintifyOrder(params: {
       };
     },
     RETRY_PRESETS.WORKFLOW,
-    "Direct Printify order creation"
+    "Direct Printify order creation",
   );
 }
 
