@@ -1,10 +1,8 @@
 import { CreateShirtBody, ShirtJob } from "@/lib/contracts/shirt";
 import { executeCreateShirtWorkflow } from "@/lib/tasks/create-shirt-workflow";
-import { settlePayment, verifyPayment } from "@/lib/x402-payment";
-import { inputSchemaToX402 } from "@/lib/x402-schema";
+import { createX402Route } from "@/lib/x402/route-builder";
+import { getPrice, DEFAULT_NETWORK } from "@/lib/x402/pricing";
 import { randomUUID } from "crypto";
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 
 // Business validators that go beyond Zod
 function validateAddressBusinessRules(addr: { country: string; zip: string }) {
@@ -19,115 +17,40 @@ function validateAddressBusinessRules(addr: { country: string; zip: string }) {
   return { ok: true as const };
 }
 
-// Example: idempotency (optional but recommended)
-function idempotencyKey(req: NextRequest) {
-  return req.headers.get("Idempotency-Key") ?? null;
-}
-
-export async function POST(req: NextRequest) {
-  try {
-    // STEP 1: Verify payment WITHOUT settling (no charge yet)
-    const paymentResult = await verifyPayment(req, {
-      price: "$20.00",
-      network: "base",
-      description: "AI-generated shirt design + purchase",
-      resource: `${req.nextUrl.protocol}//${req.nextUrl.host}/api/shirts`,
-      discoverable: true,
-      inputSchema: inputSchemaToX402(CreateShirtBody),
-      outputSchema: z.toJSONSchema(ShirtJob),
-    });
-
-    if (!paymentResult.success) {
-      return paymentResult.response;
-    }
-
-    const { payment, requirements } = paymentResult;
-
-    // STEP 2: Validate and process the request
-    const body = await req.json();
-
-    // Validate with Zod
-    const validation = CreateShirtBody.safeParse(body);
-    if (!validation.success) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Invalid request body",
-            details: validation.error.issues,
-          },
-        },
-        { status: 400 },
-      );
-    }
-
-    const validatedBody = validation.data;
-
-    // Business checks in addition to Zod
+export const POST = createX402Route()
+  .price(getPrice("shirts"), DEFAULT_NETWORK)
+  .body(CreateShirtBody)
+  .output(ShirtJob)
+  .description("AI-generated shirt design + purchase")
+  .handler(async ({ body }) => {
+    // Business validation
     const biz = validateAddressBusinessRules({
-      country: validatedBody.address_to.country,
-      zip: validatedBody.address_to.zip,
+      country: body.address_to.country,
+      zip: body.address_to.zip,
     });
     if (!biz.ok) {
-      return NextResponse.json(
-        { ok: false, error: { code: biz.code, message: biz.message } },
-        { status: 422 },
-      );
+      return { success: false, error: biz.message };
     }
 
-    // Generate job ID
     const jobId = randomUUID();
 
-    // STEP 3: Execute the complete workflow synchronously
+    // Execute the complete workflow synchronously
     // (image generation + product creation + order submission)
-    const result = await executeCreateShirtWorkflow(validatedBody, jobId, {
+    const result = await executeCreateShirtWorkflow(body, jobId, {
       variantId: undefined, // Will be determined by size/color
     });
 
-    // STEP 4: Only settle payment if the workflow succeeded
-    if (result.success) {
-      // Settle the payment now that shirt creation succeeded
-      const settlement = await settlePayment(payment, requirements);
-
-      if (!settlement.success) {
-        console.error("Settlement failed after successful shirt creation:", settlement.error);
-        // Shirt was created but payment settlement failed - log for manual review
-        // In production, you might want to handle this differently
-      }
-
-      return NextResponse.json(
-        {
-          id: jobId,
-          status: "completed" as const,
-          productId: result.productId,
-          orderId: result.orderId,
-          trackingInfo: result.trackingInfo,
-        },
-        { status: 200 },
-      );
-    } else {
-      // Workflow failed - DO NOT settle payment, user is not charged
-      return NextResponse.json(
-        {
-          ok: false,
-          error: {
-            code: "WORKFLOW_FAILED",
-            message: result.error || "Shirt creation workflow failed",
-          },
-        },
-        { status: 500 },
-      );
+    // If workflow failed, return failure - x402 middleware won't settle payment
+    if (!result.success) {
+      return { success: false, error: result.error || "Workflow failed" };
     }
-  } catch (e: any) {
-    // Exception occurred - DO NOT settle payment, user is not charged
-    console.error("Error in shirt creation:", e);
-    return NextResponse.json(
-      {
-        ok: false,
-        error: { code: "INTERNAL_ERROR", message: "Failed to create shirt" },
-      },
-      { status: 500 },
-    );
-  }
-}
+
+    // Success - return data, x402 middleware will settle payment
+    return {
+      id: jobId,
+      status: "completed" as const,
+      productId: result.productId,
+      orderId: result.orderId,
+      trackingInfo: result.trackingInfo,
+    };
+  });

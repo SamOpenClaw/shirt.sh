@@ -8,7 +8,9 @@ import { type TCreateShirt, type TShirtJob, CreateShirtBody } from "@/lib/contra
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useWalletClient } from "wagmi";
-import { Signer, wrapFetchWithPayment } from "x402-fetch";
+import { x402Client, wrapAxiosWithPayment } from "@x402/axios";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
+import axios from "axios";
 
 type Mode = "prompt" | "image";
 
@@ -79,6 +81,20 @@ export function CreateShirtForm() {
     }
   }, []);
 
+  // Create x402 client with wallet signer
+  const createX402ClientWithWallet = (wc: NonNullable<typeof walletClient>) => {
+    const client = new x402Client();
+    registerExactEvmScheme(client, {
+      signer: {
+        address: wc.account.address,
+        signTypedData: async (args: any) => {
+          return wc.signTypedData(args);
+        },
+      },
+    });
+    return client;
+  };
+
   // Type-safe mutation for prompt-based shirts
   const createShirtMutation = useMutation({
     mutationFn: async (data: TCreateShirt) => {
@@ -87,26 +103,15 @@ export function CreateShirtForm() {
       }
 
       const validated = CreateShirtBody.parse(data);
-      const paymentFetch = wrapFetchWithPayment(
-        fetch,
-        walletClient as unknown as Signer,
-        BigInt(20_000_000),
-      );
+      const x402 = createX402ClientWithWallet(walletClient);
+      const api = wrapAxiosWithPayment(axios.create(), x402);
 
-      const response = await paymentFetch("/api/shirts", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(validated),
-      });
+      const response = await api.post("/api/shirts", validated);
 
-      const result = await response.json();
-
-      if (response.ok && response.status === 200) {
-        return result as TShirtJob;
+      if (response.status === 200) {
+        return response.data as TShirtJob;
       } else {
-        throw result;
+        throw response.data;
       }
     },
   });
@@ -123,26 +128,15 @@ export function CreateShirtForm() {
         throw new Error("Wallet not connected");
       }
 
-      const paymentFetch = wrapFetchWithPayment(
-        fetch,
-        walletClient as unknown as Signer,
-        BigInt(20_000_000),
-      );
+      const x402 = createX402ClientWithWallet(walletClient);
+      const api = wrapAxiosWithPayment(axios.create(), x402);
 
-      const response = await paymentFetch("/api/shirts/from-image", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      });
+      const response = await api.post("/api/shirts/from-image", data);
 
-      const result = await response.json();
-
-      if (response.ok && response.status === 200) {
-        return result as TShirtJob;
+      if (response.status === 200) {
+        return response.data as TShirtJob;
       } else {
-        throw result;
+        throw response.data;
       }
     },
   });
