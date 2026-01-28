@@ -32,7 +32,7 @@ Price: $${getPrice("shirts")} per shirt (includes design + printing + shipping)
  * Spec: https://x402.dev/protocol
  */
 export async function GET() {
-  const resources = Object.keys(BASE_PRICES_CENTS).map((route) => `${BASE_URL}/api/${route}`);
+  const resources = Object.keys(BASE_PRICES_CENTS).map((route) => `/api/${route}`);
 
   return NextResponse.json(
     {

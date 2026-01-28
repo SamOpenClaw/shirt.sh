@@ -199,8 +199,24 @@ export function createX402Route<
           inputSchema || outputSchema
             ? {
                 outputSchema: {
-                  input: inputSchema ? { ...inputSchema, discoverable: true } : undefined,
-                  output: outputSchema,
+                  // x402 v2 spec requires extensions to have `info` and `schema` fields
+                  info: {
+                    input: inputSchema ? { ...inputSchema, discoverable: true } : undefined,
+                    output: outputSchema,
+                  },
+                  schema: {
+                    type: "object",
+                    properties: {
+                      input: {
+                        type: "object",
+                        description: "HTTP request structure for this endpoint",
+                      },
+                      output: {
+                        type: "object",
+                        description: "JSON Schema for the response body",
+                      },
+                    },
+                  },
                 },
               }
             : undefined,
