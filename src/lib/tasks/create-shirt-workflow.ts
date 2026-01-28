@@ -44,7 +44,7 @@ export async function executeCreateShirtWorkflow(
       };
     },
     RETRY_PRESETS.WORKFLOW,
-    `Shirt creation workflow for job ${jobId}`
+    `Shirt creation workflow for job ${jobId}`,
   ).catch((error) => {
     console.error(`[Workflow] All retry attempts failed for job ${jobId}:`, error);
 

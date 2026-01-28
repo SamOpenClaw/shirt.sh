@@ -4,23 +4,44 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAccount, useWalletClient } from "wagmi";
-import { Signer, wrapFetchWithPayment } from "x402-fetch";
+import { x402Client, wrapAxiosWithPayment } from "@x402/axios";
+import { registerExactEvmScheme } from "@x402/evm/exact/client";
+import axios from "axios";
+
+function createX402ClientWithWallet(walletClient: any): x402Client {
+  const client = new x402Client();
+  registerExactEvmScheme(client, {
+    signer: {
+      address: walletClient.account.address,
+      signTypedData: async (args: any) => {
+        return walletClient.signTypedData(args);
+      },
+    },
+  });
+  return client;
+}
 
 export function PayButton() {
   const [shouldFetch, setShouldFetch] = useState(false);
 
   const account = useAccount();
 
-  const { data: client } = useWalletClient();
+  const { data: walletClient } = useWalletClient();
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["x402-payment"],
     queryFn: async () => {
-      const _fetch = wrapFetchWithPayment(fetch, client as unknown as Signer); // coinbase bricked their viem versions here
-      const response = await _fetch("/api/shirts");
-      return response.json();
+      if (!walletClient) throw new Error("No wallet connected");
+
+      const x402 = createX402ClientWithWallet(walletClient);
+      const api = wrapAxiosWithPayment(axios.create(), x402);
+      const response = await api.post("/api/shirts", {
+        prompt: "A cool design",
+        // ... other fields
+      });
+      return response.data;
     },
     retry: false,
-    enabled: shouldFetch,
+    enabled: shouldFetch && !!walletClient,
   });
 
   const handlePayment = () => {
@@ -36,8 +57,8 @@ export function PayButton() {
     <div className="flex flex-col items-center justify-center h-screen">
       <div className="space-y-4 text-center">
         <div className="text-sm text-gray-500">{account.address}</div>
-        <Button onClick={handlePayment} disabled={isLoading}>
-          {isLoading ? "Processing..." : "Pay"}
+        <Button onClick={handlePayment} disabled={isLoading || !walletClient}>
+          {isLoading ? "Processing..." : !walletClient ? "Connect Wallet" : "Pay"}
         </Button>
         {result && (
           <pre className="p-4 bg-gray-100 rounded text-sm overflow-auto text-center">{result}</pre>
