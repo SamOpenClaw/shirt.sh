@@ -39,7 +39,8 @@ export async function GET() {
       version: 1,
       resources,
       ownershipProofs: [
-        "0x082da58c062805a9b4df24b52f0870a5300d7a4187fd320c30387bde92dd86655b6df1fa6260977b7a4d4dc8e030e9de622e506f4e56c4995ebdd0dba479fc8c1b",
+        "0x1e5f317830136c396d126d2d5027bef113aa4b2e6e1ef793a6ad36b7c6d8b5131c0537145d3ddaf3e45255868822646637ef37d950bd242d611c7a5a83a3e0991c", // https://shirt.sh
+        "0x082da58c062805a9b4df24b52f0870a5300d7a4187fd320c30387bde92dd86655b6df1fa6260977b7a4d4dc8e030e9de622e506f4e56c4995ebdd0dba479fc8c1b", // https://www.shirt.sh
       ],
       instructions: LLMS_TXT,
     },
