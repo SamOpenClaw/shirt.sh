@@ -185,6 +185,7 @@ export function createX402Route<
       };
 
       // Build the route configuration
+      // x402scan expects the "bazaar" extension with info.input/output and schema
       const routeConfig: RouteConfig = {
         accepts: {
           scheme: "exact",
@@ -198,23 +199,28 @@ export function createX402Route<
         extensions:
           inputSchema || outputSchema
             ? {
-                outputSchema: {
-                  // x402 v2 spec requires extensions to have `info` and `schema` fields
+                bazaar: {
                   info: {
                     input: inputSchema ? { ...inputSchema, discoverable: true } : undefined,
                     output: outputSchema,
                   },
                   schema: {
+                    $schema: "https://json-schema.org/draft/2020-12/schema",
                     type: "object",
                     properties: {
-                      input: {
-                        type: "object",
-                        description: "HTTP request structure for this endpoint",
-                      },
-                      output: {
-                        type: "object",
-                        description: "JSON Schema for the response body",
-                      },
+                      input: inputSchema
+                        ? {
+                            type: "object",
+                            description: "HTTP request structure",
+                            properties: {
+                              type: { const: "http" },
+                              method: { const: "POST" },
+                              bodyType: { const: "json" },
+                              bodyFields: { type: "object" },
+                            },
+                          }
+                        : undefined,
+                      output: outputSchema ? { type: "object" } : undefined,
                     },
                   },
                 },
