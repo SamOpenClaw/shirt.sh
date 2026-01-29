@@ -8,9 +8,9 @@ export const AddressTo = z.object({
   first_name: z.string().min(1),
   last_name: z.string().min(1),
   email: z.string().email(),
-  phone: z.string().min(3).max(32).optional().or(z.literal("")).optional(), // Printify tolerates many formats
+  phone: z.string().min(7).max(32), // Required by Printify for shipping notifications
   country: CountryISO2,
-  region: z.string().optional().default(""),
+  region: z.string().min(1), // State/province code (e.g., "NY", "CA") - required for US addresses
   address1: z.string().min(1),
   address2: z.string().optional().default(""),
   city: z.string().min(1),
