@@ -16,12 +16,24 @@ Create a shirt from an AI prompt. Requires:
 - prompt: Design description (10-4000 chars)
 - size: S, M, L, XL, 2XL, 3XL, 4XL, 5XL
 - color: Black or White
-- address_to: Shipping address object with first_name, last_name, email, country (ISO-3166-1 alpha-2), address1, city, zip
+- address_to: Shipping address object (see below)
 
 ### POST /api/shirts/from-image
 Create a shirt from your own image. Requires:
 - imageUrl: HTTP URL or base64 data URL
 - size, color, address_to: Same as above
+
+## address_to Object (all required unless noted)
+- first_name: Recipient's first name
+- last_name: Recipient's last name
+- email: Recipient's email address
+- phone: Phone number for shipping notifications (7-32 chars)
+- country: ISO-3166-1 alpha-2 country code (e.g., "US", "CA", "GB")
+- region: State/province code (e.g., "NY", "CA", "ON")
+- address1: Street address
+- address2: (optional) Apt, suite, unit, etc.
+- city: City name
+- zip: Postal/ZIP code
 
 Price: $${getPrice("shirts")} per shirt (includes design + printing + shipping)
 `;

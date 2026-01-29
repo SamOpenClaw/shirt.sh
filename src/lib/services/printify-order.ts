@@ -4,6 +4,109 @@ import { RETRY_PRESETS, withRetry } from "@/lib/utils/retry";
 import { randomUUID } from "crypto";
 import Printify from "printify-sdk-js";
 
+/**
+ * Validation result for address check
+ */
+export interface AddressValidationResult {
+  valid: boolean;
+  error?: string;
+  details?: Record<string, string[]>;
+}
+
+/**
+ * Validate an address by attempting to calculate shipping costs via Printify
+ * This catches invalid addresses before order submission
+ */
+export async function validateAddressWithPrintify(
+  addressTo: TAddressTo,
+): Promise<AddressValidationResult> {
+  return withRetry(
+    async () => {
+      const printifyAddress = toPrintifyAddress(addressTo);
+
+      try {
+        // Use shipping calculation endpoint to validate address
+        // This endpoint validates the address without creating an order
+        const response = await fetch(
+          `https://api.printify.com/v1/shops/${process.env.PRINTIFY_ORDER_SHOP_ID}/orders/shipping.json`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${process.env.PRINTIFY_ORDER_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              address_to: printifyAddress,
+              line_items: [
+                {
+                  // Use a known valid product/variant for validation
+                  // Comfort Colors White XL
+                  blueprint_id: CC_BLUEPRINT_ID,
+                  print_provider_id: CC_PRINT_PROVIDER_ID,
+                  variant_id: DEFAULT_CC_VARIANT_ID,
+                  quantity: 1,
+                },
+              ],
+            }),
+          },
+        );
+
+        if (response.ok) {
+          return { valid: true };
+        }
+
+        const errorData = await response.json().catch(() => ({}));
+
+        // Parse Printify validation errors
+        if (errorData.errors) {
+          const details: Record<string, string[]> = {};
+          let errorMessage = "Address validation failed";
+
+          // Printify returns errors in various formats
+          if (typeof errorData.errors === "string") {
+            errorMessage = errorData.errors;
+          } else if (errorData.errors.reason) {
+            try {
+              const parsed = JSON.parse(errorData.errors.reason);
+              Object.assign(details, parsed);
+              errorMessage = Object.entries(parsed)
+                .map(([field, msgs]) => `${field}: ${(msgs as string[]).join(", ")}`)
+                .join("; ");
+            } catch {
+              errorMessage = errorData.errors.reason;
+            }
+          } else if (typeof errorData.errors === "object") {
+            Object.assign(details, errorData.errors);
+            errorMessage = Object.entries(errorData.errors)
+              .map(([field, msgs]) =>
+                Array.isArray(msgs) ? `${field}: ${msgs.join(", ")}` : `${field}: ${msgs}`,
+              )
+              .join("; ");
+          }
+
+          return {
+            valid: false,
+            error: errorMessage,
+            details,
+          };
+        }
+
+        return {
+          valid: false,
+          error: errorData.message || "Address validation failed",
+        };
+      } catch (error: any) {
+        // Network or other errors - let the order attempt proceed
+        // and fail with a more specific error if needed
+        console.warn("[Printify] Address validation check failed:", error.message);
+        return { valid: true }; // Optimistic - let order creation handle it
+      }
+    },
+    { maxAttempts: 2, initialDelay: 500, maxDelay: 2000, backoffMultiplier: 2, jitter: true },
+    "Printify address validation",
+  );
+}
+
 const PRINTIFY_ORDER_API_KEY = process.env.PRINTIFY_ORDER_API_KEY;
 const PRINTIFY_ORDER_SHOP_ID = process.env.PRINTIFY_ORDER_SHOP_ID;
 
