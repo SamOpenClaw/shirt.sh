@@ -7,7 +7,8 @@ export const x402Server = new x402ResourceServer(facilitator);
 registerExactEvmScheme(x402Server);
 
 // Settlement hooks for logging/monitoring
-x402Server.onAfterSettle(async (ctx) => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+x402Server.onAfterSettle(async (ctx: any) => {
   console.log("[x402] Payment settled", {
     tx: ctx.result.transaction,
     network: ctx.result.network,
@@ -16,7 +17,8 @@ x402Server.onAfterSettle(async (ctx) => {
   });
 });
 
-x402Server.onSettleFailure(async (ctx) => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+x402Server.onSettleFailure(async (ctx: any) => {
   console.error("[x402] Settlement failed - needs manual review", {
     error: ctx.error.message,
   });

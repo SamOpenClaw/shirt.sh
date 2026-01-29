@@ -75,15 +75,13 @@
   },
   "overrides": {
     "ai": "5.0.19",
-    "@ai-sdk/react": "2.0.17",
-    "@ai-sdk/openai": "2.0.16",
     "@merit-systems/echo-react-sdk": {
       "ai": "5.0.19",
-      "@ai-sdk/react": "2.0.17"
+      "@ai-sdk/react": "^2.0.53"
     },
     "@merit-systems/echo-next-sdk": {
       "ai": "5.0.19",
-      "@ai-sdk/openai": "2.0.16"
+      "@ai-sdk/openai": "^2.0.42"
     }
   }
 }
