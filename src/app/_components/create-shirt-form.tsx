@@ -231,78 +231,121 @@ export function CreateShirtForm() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900">
-      <div className="w-full max-w-2xl space-y-6">
-        {/* Header */}
-        <div className="text-center space-y-2">
-          <p className="text-muted-foreground">
-            Create custom AI-generated shirts • $20.00 per order
+    <div className="flex min-h-screen items-center justify-center p-6 bg-gradient-to-br from-gray-50 via-white to-gray-50">
+      <div className="w-full max-w-3xl space-y-12">
+        {/* Hero Section */}
+        <div className="text-center space-y-4 pt-8">
+          <h2 className="font-light text-gray-900 text-4xl tracking-tight">
+            Custom shirts, designed by AI
+          </h2>
+          <p className="text-gray-600 text-lg font-light max-w-2xl mx-auto">
+            Give your agent a prompt, or upload an image. We'll generate and ship your design for{" "}
+            <span className="font-medium text-gray-900">$20</span>.
           </p>
+          <div className="flex items-center justify-center gap-3 text-sm text-gray-500 font-light pt-2">
+            <span className="flex items-center gap-1.5">
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M13 10V3L4 14h7v7l9-11h-7z"
+                />
+              </svg>
+              x402 payments
+            </span>
+            <span className="text-gray-300">•</span>
+            <span className="flex items-center gap-1.5">
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                />
+              </svg>
+              llms.txt compatible
+            </span>
+          </div>
         </div>
 
         {/* Main Form Card */}
-        <Card className="shadow-lg">
-          <CardContent>
+        <Card className="border-gray-200 shadow-sm">
+          <CardContent className="pt-8">
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Mode Toggle */}
-              <div className="flex gap-2 p-1 bg-muted rounded-lg">
+              <div className="flex gap-1 p-1 bg-gray-50 rounded-lg border border-gray-100">
                 <button
                   type="button"
                   onClick={() => setMode("prompt")}
-                  className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                  className={`flex-1 py-2.5 px-4 rounded-md text-sm font-light transition-all ${
                     mode === "prompt"
-                      ? "bg-background shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-white shadow-sm text-gray-900 font-normal"
+                      : "text-gray-500 hover:text-gray-900"
                   }`}
                 >
-                  AI Prompt
+                  Generate with AI
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode("image")}
-                  className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+                  className={`flex-1 py-2.5 px-4 rounded-md text-sm font-light transition-all ${
                     mode === "image"
-                      ? "bg-background shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
+                      ? "bg-white shadow-sm text-gray-900 font-normal"
+                      : "text-gray-500 hover:text-gray-900"
                   }`}
                 >
-                  Your Image
+                  Upload Image
                 </button>
               </div>
 
               {/* Prompt Section */}
               {mode === "prompt" ? (
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <label
                     htmlFor="prompt"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    className="text-sm font-light text-gray-700 leading-relaxed"
                   >
-                    Design Prompt
+                    Describe your design
                   </label>
                   <Textarea
                     id="prompt"
                     name="prompt"
                     value={formData.prompt}
                     onChange={handleChange}
-                    placeholder="e.g., minimalist line art of a peregrine falcon in flight, black and white"
+                    placeholder="A minimalist line drawing of mountains at sunset, black ink on white"
                     required
                     minLength={10}
                     maxLength={4000}
-                    rows={3}
-                    className="resize-none"
+                    rows={4}
+                    className="resize-none font-light text-gray-900 border-gray-200 focus:border-gray-400 focus:ring-0"
                   />
-                  <p className="text-xs text-muted-foreground">10-4000 characters</p>
+                  <p className="text-xs text-gray-500 font-light">
+                    The AI works best with clear, detailed descriptions
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <label className="text-sm font-medium">Upload Image</label>
+                  <label className="text-sm font-light text-gray-700">
+                    Upload or paste your image
+                  </label>
 
                   {/* Drag & Drop Zone */}
                   <div
                     onDrop={handleImageDrop}
                     onDragOver={(e) => e.preventDefault()}
                     onPaste={handlePaste}
-                    className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer"
+                    className="border-2 border-dashed border-gray-200 rounded-lg p-12 text-center hover:border-gray-400 transition-colors cursor-pointer bg-gray-50/50"
                   >
                     <input
                       type="file"
@@ -312,36 +355,46 @@ export function CreateShirtForm() {
                       id="image-upload"
                     />
                     <label htmlFor="image-upload" className="cursor-pointer">
-                      <div className="space-y-2">
-                        <div className="text-muted-foreground">
-                          Drag & drop, paste, or click to upload
+                      <div className="space-y-3">
+                        <div className="text-gray-600 font-light">
+                          Drop your image here, or click to browse
                         </div>
-                        <div className="text-xs text-muted-foreground">Supports PNG, JPG, GIF</div>
+                        <div className="text-xs text-gray-500 font-light">
+                          PNG, JPG, or GIF • Max 10MB
+                        </div>
                       </div>
                     </label>
                   </div>
 
                   {/* Or Image URL */}
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t border-gray-200" />
+                    </div>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="bg-white px-3 text-gray-500 font-light">
+                        Or paste a URL
+                      </span>
+                    </div>
+                  </div>
                   <div className="space-y-2">
-                    <label htmlFor="imageUrl" className="text-sm font-medium">
-                      Or paste image URL
-                    </label>
                     <Input
                       id="imageUrl"
                       value={imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
-                      placeholder="https://example.com/image.png"
+                      placeholder="https://example.com/design.png"
+                      className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                     />
                   </div>
 
                   {/* Preview */}
                   {(imageFile || imageUrl) && (
-                    <div className="border rounded-lg p-4 bg-muted">
-                      <p className="text-sm font-medium mb-2">Preview:</p>
+                    <div className="border border-gray-200 rounded-lg p-6 bg-gray-50">
+                      <p className="text-sm font-light text-gray-600 mb-3">Preview</p>
                       <img
                         src={imageFile || imageUrl}
                         alt="Preview"
-                        className="w-full max-w-sm rounded border"
+                        className="w-full max-w-md mx-auto rounded-lg border border-gray-200 shadow-sm"
                       />
                     </div>
                   )}
@@ -349,9 +402,9 @@ export function CreateShirtForm() {
               )}
 
               {/* Size and Color Selection */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label htmlFor="size" className="text-sm font-medium leading-none">
+              <div className="grid grid-cols-2 gap-6">
+                <div className="space-y-3">
+                  <label htmlFor="size" className="text-sm font-light text-gray-700">
                     Size
                   </label>
                   <select
@@ -361,7 +414,7 @@ export function CreateShirtForm() {
                     onChange={(e) =>
                       setFormData((prev: FormData) => ({ ...prev, size: e.target.value }))
                     }
-                    className="w-full p-2 border rounded-md bg-background"
+                    className="w-full p-2.5 border border-gray-200 rounded-md bg-white font-light text-gray-900 focus:border-gray-400 focus:ring-0"
                   >
                     <option value="S">Small</option>
                     <option value="M">Medium</option>
@@ -373,8 +426,8 @@ export function CreateShirtForm() {
                     <option value="5XL">5X-Large</option>
                   </select>
                 </div>
-                <div className="space-y-2">
-                  <label htmlFor="color" className="text-sm font-medium leading-none">
+                <div className="space-y-3">
+                  <label htmlFor="color" className="text-sm font-light text-gray-700">
                     Color
                   </label>
                   <select
@@ -387,7 +440,7 @@ export function CreateShirtForm() {
                         color: e.target.value,
                       }))
                     }
-                    className="w-full p-2 border rounded-md bg-background"
+                    className="w-full p-2.5 border border-gray-200 rounded-md bg-white font-light text-gray-900 focus:border-gray-400 focus:ring-0"
                   >
                     <option value="Black">Black</option>
                     <option value="White">White</option>
@@ -396,35 +449,37 @@ export function CreateShirtForm() {
               </div>
 
               {/* Divider */}
-              <div className="relative">
+              <div className="relative py-4">
                 <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
+                  <span className="w-full border-t border-gray-200" />
                 </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">Shipping Details</span>
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-white px-4 text-gray-500 font-light tracking-wide">
+                    Shipping Details
+                  </span>
                 </div>
               </div>
 
               {/* Address Section - Collapsed or Expanded */}
               {!isEditingAddress ? (
                 // Collapsed View
-                <div className="p-4 bg-muted rounded-lg space-y-3">
+                <div className="p-6 bg-gray-50 rounded-lg border border-gray-100 space-y-3">
                   <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <p className="font-medium">
+                    <div className="space-y-1.5">
+                      <p className="font-normal text-gray-900">
                         {formData.first_name} {formData.last_name}
                       </p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-gray-600 font-light">
                         {formData.address1}
                         {formData.address2 && `, ${formData.address2}`}
                       </p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-gray-600 font-light">
                         {formData.city}, {formData.region} {formData.zip}
                       </p>
-                      <p className="text-sm text-muted-foreground">{formData.country}</p>
-                      <p className="text-sm text-muted-foreground">{formData.email}</p>
+                      <p className="text-sm text-gray-600 font-light">{formData.country}</p>
+                      <p className="text-sm text-gray-600 font-light">{formData.email}</p>
                       {formData.phone && (
-                        <p className="text-sm text-muted-foreground">{formData.phone}</p>
+                        <p className="text-sm text-gray-600 font-light">{formData.phone}</p>
                       )}
                     </div>
                     <Button
@@ -432,6 +487,7 @@ export function CreateShirtForm() {
                       variant="outline"
                       size="sm"
                       onClick={() => setIsEditingAddress(true)}
+                      className="border-gray-200 text-gray-700 hover:bg-gray-50 font-light"
                     >
                       Edit
                     </Button>
@@ -443,7 +499,7 @@ export function CreateShirtForm() {
                   {/* Name Fields */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label htmlFor="first_name" className="text-sm font-medium leading-none">
+                      <label htmlFor="first_name" className="text-sm font-light text-gray-700">
                         First Name
                       </label>
                       <Input
@@ -453,10 +509,11 @@ export function CreateShirtForm() {
                         onChange={handleChange}
                         placeholder="John"
                         required
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="last_name" className="text-sm font-medium leading-none">
+                      <label htmlFor="last_name" className="text-sm font-light text-gray-700">
                         Last Name
                       </label>
                       <Input
@@ -466,6 +523,7 @@ export function CreateShirtForm() {
                         onChange={handleChange}
                         placeholder="Doe"
                         required
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                   </div>
@@ -473,7 +531,7 @@ export function CreateShirtForm() {
                   {/* Contact Fields */}
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <label htmlFor="email" className="text-sm font-medium leading-none">
+                      <label htmlFor="email" className="text-sm font-light text-gray-700">
                         Email
                       </label>
                       <Input
@@ -484,11 +542,12 @@ export function CreateShirtForm() {
                         onChange={handleChange}
                         placeholder="john@example.com"
                         required
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="phone" className="text-sm font-medium leading-none">
-                        Phone <span className="text-muted-foreground">(Optional)</span>
+                      <label htmlFor="phone" className="text-sm font-light text-gray-700">
+                        Phone <span className="text-gray-400 font-light">(Optional)</span>
                       </label>
                       <Input
                         id="phone"
@@ -497,6 +556,7 @@ export function CreateShirtForm() {
                         value={formData.phone}
                         onChange={handleChange}
                         placeholder="+1 (555) 123-4567"
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                   </div>
@@ -504,7 +564,7 @@ export function CreateShirtForm() {
                   {/* Address Fields */}
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <label htmlFor="address1" className="text-sm font-medium leading-none">
+                      <label htmlFor="address1" className="text-sm font-light text-gray-700">
                         Street Address
                       </label>
                       <Input
@@ -514,12 +574,13 @@ export function CreateShirtForm() {
                         onChange={handleChange}
                         placeholder="123 Main Street"
                         required
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="address2" className="text-sm font-medium leading-none">
+                      <label htmlFor="address2" className="text-sm font-light text-gray-700">
                         Apartment, suite, etc.{" "}
-                        <span className="text-muted-foreground">(Optional)</span>
+                        <span className="text-gray-400 font-light">(Optional)</span>
                       </label>
                       <Input
                         id="address2"
@@ -527,6 +588,7 @@ export function CreateShirtForm() {
                         value={formData.address2}
                         onChange={handleChange}
                         placeholder="Apt 4B"
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                   </div>
@@ -534,7 +596,7 @@ export function CreateShirtForm() {
                   {/* City, Region, Zip */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <label htmlFor="city" className="text-sm font-medium leading-none">
+                      <label htmlFor="city" className="text-sm font-light text-gray-700">
                         City
                       </label>
                       <Input
@@ -544,10 +606,11 @@ export function CreateShirtForm() {
                         onChange={handleChange}
                         placeholder="New York"
                         required
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="region" className="text-sm font-medium leading-none">
+                      <label htmlFor="region" className="text-sm font-light text-gray-700">
                         State/Region
                       </label>
                       <Input
@@ -556,10 +619,11 @@ export function CreateShirtForm() {
                         value={formData.region}
                         onChange={handleChange}
                         placeholder="NY"
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label htmlFor="zip" className="text-sm font-medium leading-none">
+                      <label htmlFor="zip" className="text-sm font-light text-gray-700">
                         ZIP Code
                       </label>
                       <Input
@@ -569,13 +633,14 @@ export function CreateShirtForm() {
                         onChange={handleChange}
                         placeholder="10001"
                         required
+                        className="font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                       />
                     </div>
                   </div>
 
                   {/* Country */}
                   <div className="space-y-2">
-                    <label htmlFor="country" className="text-sm font-medium leading-none">
+                    <label htmlFor="country" className="text-sm font-light text-gray-700">
                       Country Code
                     </label>
                     <Input
@@ -586,10 +651,10 @@ export function CreateShirtForm() {
                       placeholder="US"
                       required
                       maxLength={2}
-                      className="uppercase"
+                      className="uppercase font-light border-gray-200 focus:border-gray-400 focus:ring-0"
                     />
-                    <p className="text-xs text-muted-foreground">
-                      2-letter ISO code (e.g., US, CA, GB, DE)
+                    <p className="text-xs text-gray-500 font-light">
+                      2-letter ISO code (US, CA, GB, DE, etc.)
                     </p>
                   </div>
 
@@ -615,7 +680,7 @@ export function CreateShirtForm() {
                       localStorage.setItem("shirtslop-address", JSON.stringify(addressData));
                       setIsEditingAddress(false);
                     }}
-                    className="w-full"
+                    className="w-full bg-gray-100 text-gray-700 hover:bg-gray-200 border-0 font-light"
                   >
                     Save Address
                   </Button>
@@ -630,7 +695,7 @@ export function CreateShirtForm() {
                     ? createShirtMutation.isPending
                     : createShirtFromImageMutation.isPending
                 }
-                className="w-full"
+                className="w-full bg-gray-900 hover:bg-gray-800 text-white font-light py-6 text-base"
                 size="lg"
               >
                 {(
@@ -659,10 +724,10 @@ export function CreateShirtForm() {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       ></path>
                     </svg>
-                    Processing Payment...
+                    Processing payment...
                   </>
                 ) : (
-                  "Create Shirt • $20.00"
+                  "Create & Ship — $20"
                 )}
               </Button>
             </form>
@@ -674,12 +739,21 @@ export function CreateShirtForm() {
           (mode === "image" &&
             createShirtFromImageMutation.isSuccess &&
             createShirtFromImageMutation.data)) && (
-          <Card className="border-green-500 bg-green-50 dark:bg-green-950">
+          <Card className="border-green-200 bg-green-50/50">
             <CardHeader>
-              <CardTitle className="text-green-900 dark:text-green-100">✓ Success</CardTitle>
+              <CardTitle className="text-green-900 font-normal flex items-center gap-2">
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                  <path
+                    fillRule="evenodd"
+                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                Order Placed
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <pre className="p-4 bg-gray-100 dark:bg-gray-900 rounded text-sm overflow-auto">
+              <pre className="p-4 bg-white border border-green-200 rounded text-sm overflow-auto font-light">
                 {JSON.stringify(
                   mode === "prompt" ? createShirtMutation.data : createShirtFromImageMutation.data,
                   null,
@@ -692,10 +766,10 @@ export function CreateShirtForm() {
 
         {/* Error Result */}
         {(createShirtMutation.isError || createShirtFromImageMutation.isError) && (
-          <Card className="border-red-500 bg-red-50 dark:bg-red-950">
+          <Card className="border-red-200 bg-red-50/50">
             <CardHeader>
-              <CardTitle className="text-red-900 dark:text-red-100">✕ Error</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-red-900 font-normal">Error</CardTitle>
+              <CardDescription className="text-red-800 font-light">
                 {
                   // Prefer nested error message, else top-level, else JSON, else fallback text
                   (() => {
@@ -739,7 +813,7 @@ export function CreateShirtForm() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <pre className="text-xs overflow-auto p-4 bg-red-100 dark:bg-red-900/50 rounded">
+              <pre className="text-xs overflow-auto p-4 bg-white border border-red-200 rounded font-light">
                 {JSON.stringify(
                   mode === "prompt"
                     ? createShirtMutation.error
@@ -751,6 +825,39 @@ export function CreateShirtForm() {
             </CardContent>
           </Card>
         )}
+
+        {/* Footer */}
+        <div className="text-center space-y-3 pb-12">
+          <p className="text-sm text-gray-500 font-light">
+            Built for agents • Powered by{" "}
+            <a
+              href="https://x402.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-gray-700 hover:text-gray-900 underline decoration-gray-300 hover:decoration-gray-500 transition-colors"
+            >
+              x402
+            </a>
+          </p>
+          <p className="text-xs text-gray-400 font-light">
+            <a
+              href="/llms.txt"
+              target="_blank"
+              className="hover:text-gray-600 transition-colors"
+            >
+              llms.txt
+            </a>
+            {" • "}
+            <a
+              href="https://github.com/rsproule/shirt.sh"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-gray-600 transition-colors"
+            >
+              open source
+            </a>
+          </p>
+        </div>
       </div>
     </div>
   );

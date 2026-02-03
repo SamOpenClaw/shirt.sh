@@ -8,11 +8,14 @@ interface HeaderProps {
 
 const Header: FC<HeaderProps> = async ({ title = "My App", className = "" }) => {
   return (
-    <header className={`border-gray-200 border-b bg-white shadow-sm ${className}`}>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
-          <div className="flex items-center">
-            <h1 className="font-semibold text-gray-900 text-xl">{title}</h1>
+    <header className={`border-b border-gray-100 bg-white/80 backdrop-blur-sm ${className}`}>
+      <div className="mx-auto max-w-6xl px-6 lg:px-8">
+        <div className="flex h-20 items-center justify-between">
+          <div className="flex flex-col">
+            <h1 className="font-medium text-gray-900 text-2xl tracking-tight">{title}</h1>
+            <p className="text-sm text-gray-500 font-light">
+              Agent-first apparel • Checkout in Claude
+            </p>
           </div>
 
           <nav className="flex items-center space-x-4">

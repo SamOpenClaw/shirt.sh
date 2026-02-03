@@ -15,11 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "shirt.sh",
-  description: "AI-powered shirt creator with x402 payments",
+  title: "shirt.sh — agent-first apparel",
+  description: "Custom shirts designed by AI, purchased by agents. Checkout in Claude via x402.",
   openGraph: {
-    title: "shirt.sh",
-    description: "AI-powered shirt creator with x402 payments",
+    title: "shirt.sh — agent-first apparel",
+    description: "Custom shirts designed by AI, purchased by agents. Checkout in Claude via x402.",
     // For OG images, use an absolute URL, not a relative path
     images: [
       {
